@@ -174,27 +174,21 @@
 
     /* 作品單列滑軌：桌機每次顯示 3 張，多出的作品以箭頭瀏覽 */
     .work-carousel-controls { display: flex; justify-content: flex-end; margin: -72px 0 28px; }
-    .work-nav { display: flex; gap: 8px; }
+    .work-nav { display: flex; gap: 16px; }
     .work-nav-btn {
-      width: 50px; height: 50px; border-radius: 50%; border: 1px solid var(--border);
-      background: var(--white); color: var(--heading); cursor: pointer;
-      position: relative; transition: all 0.2s;
+      width: 26px; height: 38px; border: none; background: transparent;
+      color: var(--heading); cursor: pointer; position: relative; transition: opacity 0.2s;
     }
-    .work-nav-btn:hover:not(:disabled) { background: var(--heading); color: var(--white); border-color: var(--heading); }
-    .work-nav-btn:disabled { cursor: default; color: var(--mid); background: var(--bg); }
+    .work-nav-btn:hover:not(:disabled) { opacity: 0.45; }
+    .work-nav-btn:disabled { cursor: default; color: var(--mid); }
     .work-nav-btn:focus-visible { outline: 2px solid var(--heading); outline-offset: 3px; }
-    /* 半圓弧箭頭：不用字型符號，線條會隨按鈕狀態套用 currentColor。 */
+    /* 純 chevron：不使用字型符號，確保所有裝置的線條一致。 */
     .work-nav-icon {
-      position: absolute; top: 50%; left: 50%; width: 18px; height: 10px;
-      border-top: 1px solid currentColor; border-radius: 50% 50% 0 0;
-      transform: translate(-50%, -45%);
+      position: absolute; top: 50%; left: 50%; width: 8px; height: 8px;
+      border: solid currentColor; border-width: 0 1.5px 1.5px 0;
     }
-    .work-nav-icon::after {
-      content: ''; position: absolute; top: -4px; width: 7px; height: 7px;
-      border-top: 1px solid currentColor; border-left: 1px solid currentColor;
-    }
-    .work-nav-btn--prev .work-nav-icon::after { left: -1px; transform: rotate(-45deg); }
-    .work-nav-btn--next .work-nav-icon { transform: translate(-50%, -45%) scaleX(-1); }
+    .work-nav-btn--prev .work-nav-icon { transform: translate(-35%, -50%) rotate(135deg); }
+    .work-nav-btn--next .work-nav-icon { transform: translate(-65%, -50%) rotate(-45deg); }
 
     .work-grid {
       display: flex;
