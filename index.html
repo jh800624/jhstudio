@@ -172,34 +172,44 @@
     .filter-btn { padding: 7px 16px; border-radius: 100px; font-size: 12px; font-weight: 500; letter-spacing: 0.04em; border: 1px solid var(--border); background: var(--white); color: var(--muted); cursor: pointer; transition: all 0.2s; }
     .filter-btn.active, .filter-btn:hover { background: var(--heading); color: var(--white); border-color: var(--heading); }
 
-    /* 作品卡片 Grid 排版
-       3 欄，固定列高 360px，所有卡片等高
-       要調整卡片高度，改 grid-auto-rows 的值 */
-    .work-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      grid-auto-rows: 360px;
-      gap: 16px;
+    /* 作品單列滑軌：桌機每次顯示 3 張，多出的作品以箭頭瀏覽 */
+    .work-carousel-controls { display: flex; justify-content: flex-end; margin: -72px 0 28px; }
+    .work-nav { display: flex; gap: 8px; }
+    .work-nav-btn {
+      width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border);
+      background: var(--white); color: var(--heading); cursor: pointer;
+      font-size: 18px; line-height: 1; transition: all 0.2s;
     }
+    .work-nav-btn:hover:not(:disabled) { background: var(--heading); color: var(--white); border-color: var(--heading); }
+    .work-nav-btn:disabled { cursor: default; color: var(--mid); background: var(--bg); }
+    .work-nav-btn:focus-visible { outline: 2px solid var(--heading); outline-offset: 3px; }
+
+    .work-grid {
+      display: flex;
+      gap: 16px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      padding: 4px 0 16px;
+    }
+    .work-grid::-webkit-scrollbar { display: none; }
 
     .work-card {
+      flex: 0 0 calc((100% - 32px) / 3);
+      height: 360px;
+      scroll-snap-align: start;
       border-radius: var(--r);
       overflow: hidden;
       position: relative;
       cursor: pointer;
       background: var(--light);
-      /* 不設 aspect-ratio，讓 grid-auto-rows 控制高度 */
       transition: transform 0.4s cubic-bezier(.2,.8,.2,1), box-shadow 0.4s;
     }
     .work-card:hover {
       transform: translateY(-10px);
       box-shadow: 0 24px 64px rgba(0,0,0,0.15);
-    }
-
-    /* featured 卡片：跨 2 欄 × 2 列，視覺上比其他卡大一倍 */
-    .work-card.featured {
-      grid-column: span 2;
-      grid-row: span 2;
     }
 
     /* 圖片全滿卡片，absolute 定位自動裁切填滿
@@ -391,10 +401,9 @@
       .about-grid { grid-template-columns: 1fr; gap: 40px; }
       .about-facts { flex-direction: row; flex-wrap: wrap; }
       .about-fact { flex: 1; min-width: 120px; }
-      /* Mobile: single column, fixed aspect */
-      .work-grid { grid-template-columns: 1fr; gap: 12px; grid-auto-rows: 280px; }
-      .work-card { }
-      .work-card.featured { grid-column: span 1; grid-row: span 1; }
+      .work-carousel-controls { margin: -72px 0 28px; }
+      .work-grid { gap: 12px; padding-bottom: 12px; }
+      .work-card { flex-basis: 100%; height: 280px; }
       /* Always show overlay text on mobile (no hover) */
       .work-overlay { opacity: 1; background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.1) 60%, transparent 100%); }
       .work-overlay-inner { transform: translateY(0); }
@@ -406,8 +415,7 @@
       .footer-links { display: none; }
     }
     @media (min-width: 769px) and (max-width: 1024px) {
-      .work-grid { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 320px; }
-      .work-card.featured { grid-column: span 2; grid-row: span 1; }
+      .work-card { flex-basis: calc((100% - 16px) / 2); height: 320px; }
       .hero-grid { grid-template-columns: 1fr 1fr; gap: 48px; }
     }
 
@@ -471,6 +479,12 @@
         <button class="filter-btn active" onclick="filterWork('all', this)">All</button>
         <button class="filter-btn" onclick="filterWork('music', this)">Music 音樂</button>
         <button class="filter-btn" onclick="filterWork('design', this)">Objects 設計</button>
+      </div>
+      <div class="work-carousel-controls">
+        <div class="work-nav" id="work-nav" hidden>
+          <button class="work-nav-btn" id="work-prev" type="button" aria-label="顯示前一組作品" onclick="moveWorkCarousel(-1)">&#8592;</button>
+          <button class="work-nav-btn" id="work-next" type="button" aria-label="顯示下一組作品" onclick="moveWorkCarousel(1)">&#8594;</button>
+        </div>
       </div>
       <div class="work-grid" id="work-grid"></div>
     </div>
@@ -690,6 +704,7 @@
           </div>
         </div>
       </div>`).join('');
+    initWorkCarousel();
   }
 
   function workCategoryKey(category) {
@@ -912,20 +927,50 @@
 
   // ── 作品篩選 ──
   // cat = 'all' | 'music' | 'design'
-  // 對應 projects.json 裡每個作品的 category 欄位
-  // featured 卡片在 all 模式跨 2 欄，篩選後收回單欄
+  // 篩選後回到第一張，並重新判斷是否需要顯示左右按鈕。
   function filterWork(cat, btn) {
     document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     document.querySelectorAll('#work-grid .work-card').forEach(card => {
       const show = cat === 'all' || card.dataset.cat === cat;
       card.style.display = show ? '' : 'none';
-      if (cat === 'all' && card.classList.contains('featured')) {
-        card.style.gridColumn = 'span 2';
-      } else if (cat !== 'all' && card.classList.contains('featured')) {
-        card.style.gridColumn = '';
-      }
     });
+    resetWorkCarousel();
+  }
+
+  // ── 作品單列滑軌 ──
+  function initWorkCarousel() {
+    const grid = document.getElementById('work-grid');
+    if (!grid || grid.dataset.carouselReady) return;
+    grid.dataset.carouselReady = 'true';
+    grid.addEventListener('scroll', updateWorkNav, { passive: true });
+    window.addEventListener('resize', updateWorkNav, { passive: true });
+    requestAnimationFrame(updateWorkNav);
+  }
+
+  function resetWorkCarousel() {
+    const grid = document.getElementById('work-grid');
+    if (!grid) return;
+    grid.scrollTo({ left: 0, behavior: 'auto' });
+    requestAnimationFrame(updateWorkNav);
+  }
+
+  function moveWorkCarousel(direction) {
+    const grid = document.getElementById('work-grid');
+    if (!grid) return;
+    grid.scrollBy({ left: direction * grid.clientWidth, behavior: 'smooth' });
+  }
+
+  function updateWorkNav() {
+    const grid = document.getElementById('work-grid');
+    const nav = document.getElementById('work-nav');
+    const prev = document.getElementById('work-prev');
+    const next = document.getElementById('work-next');
+    if (!grid || !nav || !prev || !next) return;
+    const hasOverflow = grid.scrollWidth > grid.clientWidth + 2;
+    nav.hidden = !hasOverflow;
+    prev.disabled = grid.scrollLeft <= 2;
+    next.disabled = grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - 2;
   }
 
   // ── 音樂平台切換 ──
