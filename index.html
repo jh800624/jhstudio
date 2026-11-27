@@ -176,13 +176,23 @@
     .work-carousel-controls { display: flex; justify-content: flex-end; margin: -72px 0 28px; }
     .work-nav { display: flex; gap: 8px; }
     .work-nav-btn {
-      width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border);
+      width: 50px; height: 50px; border-radius: 50%; border: 1px solid var(--border);
       background: var(--white); color: var(--heading); cursor: pointer;
-      font-size: 18px; line-height: 1; transition: all 0.2s;
+      position: relative; transition: all 0.2s;
     }
     .work-nav-btn:hover:not(:disabled) { background: var(--heading); color: var(--white); border-color: var(--heading); }
     .work-nav-btn:disabled { cursor: default; color: var(--mid); background: var(--bg); }
     .work-nav-btn:focus-visible { outline: 2px solid var(--heading); outline-offset: 3px; }
+    .work-nav-btn::before {
+      content: ''; position: absolute; top: 50%; left: 50%; width: 21px; height: 1px;
+      background: currentColor; transform: translate(-50%, -50%);
+    }
+    .work-nav-btn::after {
+      content: ''; position: absolute; top: 50%; width: 8px; height: 8px;
+      border-top: 1px solid currentColor; border-right: 1px solid currentColor;
+    }
+    .work-nav-btn--prev::after { left: calc(50% - 10px); transform: translateY(-50%) rotate(-135deg); }
+    .work-nav-btn--next::after { right: calc(50% - 10px); transform: translateY(-50%) rotate(45deg); }
 
     .work-grid {
       display: flex;
@@ -482,8 +492,8 @@
       </div>
       <div class="work-carousel-controls">
         <div class="work-nav" id="work-nav" hidden>
-          <button class="work-nav-btn" id="work-prev" type="button" aria-label="顯示前一組作品" onclick="moveWorkCarousel(-1)">&#8592;</button>
-          <button class="work-nav-btn" id="work-next" type="button" aria-label="顯示下一組作品" onclick="moveWorkCarousel(1)">&#8594;</button>
+          <button class="work-nav-btn work-nav-btn--prev" id="work-prev" type="button" aria-label="顯示前一組作品" onclick="moveWorkCarousel(-1)"></button>
+          <button class="work-nav-btn work-nav-btn--next" id="work-next" type="button" aria-label="顯示下一組作品" onclick="moveWorkCarousel(1)"></button>
         </div>
       </div>
       <div class="work-grid" id="work-grid"></div>
