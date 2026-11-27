@@ -88,7 +88,8 @@
     .hamburger span { display: block; width: 20px; height: 1.5px; background: var(--heading); transition: 0.3s; }
 
     /* ── Hero 首頁區塊 ── */
-    #hero { padding-top: 148px; padding-bottom: 80px; }
+    /* 首屏依視窗高度縮放；短螢幕不會因固定留白和 4:5 圖片而卡住底部。 */
+    #hero { padding-top: clamp(92px, 12vh, 148px); padding-bottom: clamp(40px, 7vh, 80px); }
     .hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; align-items: center; }
     .hero-eyebrow { display: flex; align-items: center; gap: 10px; font-size: 11px; letter-spacing: 0.12em; color: var(--muted); margin-bottom: 24px; }
     .hero-eyebrow::before { content: ''; display: block; width: 28px; height: 1px; background: var(--mid); }
@@ -111,7 +112,11 @@
        .active：目前顯示的那張（zoom out 動畫）
        .leaving：正在離場的那張（zoom in 動畫）*/
     .hero-visual { position: relative; }
-    .hero-photo { aspect-ratio: 4/5; border-radius: var(--r); overflow: hidden; background: var(--light); position: relative; }
+    .hero-photo {
+      width: min(100%, calc(80svh - 168px));
+      aspect-ratio: 4/5; margin-left: auto; border-radius: var(--r);
+      overflow: hidden; background: var(--light); position: relative;
+    }
     @keyframes zoomOut {
       from { transform: scale(1.08); }
       to   { transform: scale(1.0);  }
@@ -400,7 +405,7 @@
       #hero { padding-top: 96px; }
       .hero-grid { grid-template-columns: 1fr; gap: 40px; text-align: center; }
       .hero-visual { order: -1; }
-      .hero-photo { aspect-ratio: 4/3; }
+      .hero-photo { width: 100%; margin-left: 0; aspect-ratio: 4/3; }
       .hero-statement { max-width: 100%; text-align: left; }
       .hero-eyebrow { justify-content: center; }
       .hero-cta { justify-content: center; }
