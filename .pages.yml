@@ -1,0 +1,85 @@
+# Pages CMS 設定：後台上傳的圖片會存到 repository 的 images/ 資料夾。
+media:
+  input: images
+  output: /images
+  rename: safe
+  categories: [image]
+
+content:
+  - name: works
+    label: 作品
+    type: file
+    path: data/works.json
+    format: json
+    list: true
+    fields:
+      - name: id
+        label: 作品 ID
+        type: string
+        required: true
+        description: 只用英文小寫、數字與連字號；建立後請不要隨意修改。
+        pattern: "^[a-z0-9-]+$"
+      - name: title
+        label: 標題
+        type: string
+        required: true
+      - name: category
+        label: 分類
+        type: select
+        required: true
+        options:
+          values:
+            - name: Music
+              label: Music 音樂
+            - name: Objects
+              label: Objects 物件
+      - name: cover_image
+        label: 封面圖
+        type: image
+        required: true
+        options:
+          categories: [image]
+          rename: safe
+      - name: year
+        label: 年份／日期
+        type: string
+        required: true
+        description: 例如「2025 / 11」或「Product · 3D Print」。
+      - name: summary
+        label: 簡述
+        type: text
+        required: true
+        description: 作品清單與彈窗會使用這段簡短介紹。
+      - name: content
+        label: 詳細內文
+        type: text
+        required: true
+      - name: link
+        label: 作品連結
+        type: string
+        description: 選填；填入完整網址後，彈窗會出現「查看作品」連結。
+      - name: sort_order
+        label: 排序
+        type: number
+        required: true
+        description: 數字愈小愈前面；建議用 10、20、30，日後插入作品較方便。
+      - name: visible
+        label: 顯示於網站
+        type: boolean
+        required: true
+      - name: role
+        label: 工作角色
+        type: string
+        description: 選填；例如 Live Sound Engineering。
+      - name: badge
+        label: 標籤
+        type: string
+        description: 選填；顯示在封面左上角。
+      - name: featured
+        label: 放大顯示
+        type: boolean
+        description: 選填；開啟後作品在桌面版佔用較大版面。
+
+settings:
+  content:
+    merge: true
