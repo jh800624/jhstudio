@@ -337,9 +337,17 @@
     /* 兩側漸層遮罩，製造淡入淡出效果
        要調整淡出範圍，改 80px 的數值 */
     .clients-cloud { overflow: hidden; mask-image: linear-gradient(to right, transparent, black 80px, black calc(100% - 80px), transparent); -webkit-mask-image: linear-gradient(to right, transparent, black 80px, black calc(100% - 80px), transparent); }
-    .marquee-track { display: flex; gap: 10px; width: max-content; animation: marquee-scroll 48s linear infinite; }
+    /* 左邊大數字、右邊多排交錯跑馬燈 */
+    .clients-layout { display: grid; grid-template-columns: 240px 1fr; gap: 24px; align-items: center; }
+    .clients-count { font-size: 96px; line-height: 1; font-weight: 300; color: var(--heading); letter-spacing: -0.02em; }
+    .clients-count-label { font-size: 13px; color: var(--muted); margin-top: 12px; line-height: 1.6; letter-spacing: 0.04em; }
+    .clients-cloud { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    /* 每排速度由 --marquee-duration 控制，偶數排反向 */
+    .marquee-track { display: flex; gap: 8px; width: max-content; animation: marquee-scroll var(--marquee-duration, 50s) linear infinite; }
+    .marquee-track.is-reverse { animation-direction: reverse; }
     @keyframes marquee-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-    .client-pill { padding: 9px 18px; border-radius: 100px; background: var(--white); border: 1px solid var(--border); font-size: 13px; color: var(--body); letter-spacing: 0.02em; white-space: nowrap; flex-shrink: 0; }
+    .client-pill { padding: 7px 14px; border-radius: 100px; background: var(--white); border: 1px solid var(--border); font-size: 12px; color: var(--body); letter-spacing: 0.02em; white-space: nowrap; flex-shrink: 0; }
+    @media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } }
 
     /* ── Modal 彈出視窗 ── */
     /* display:flex 固定，用 opacity + visibility 做淡入淡出，才能有過渡效果 */
@@ -412,6 +420,8 @@
       .about-grid { grid-template-columns: 1fr; gap: 40px; }
       .about-facts { flex-direction: row; flex-wrap: wrap; }
       .about-fact { flex: 1; min-width: 120px; }
+      .clients-layout { grid-template-columns: 1fr; gap: 20px; }
+      .clients-count { font-size: 64px; }
       .work-toolbar { align-items: flex-start; }
       .work-grid { gap: 12px; padding-bottom: 12px; }
       .work-card { flex-basis: 100%; height: 280px; }
@@ -530,7 +540,13 @@
       <p class="sec-label">Trusted by</p>
       <h2 class="sec-title">合作夥伴</h2>
       <div class="sec-rule"></div>
-      <div class="clients-cloud reveal" id="clients-cloud"></div>
+      <div class="clients-layout reveal">
+        <div>
+          <div class="clients-count" id="clients-count"></div>
+          <div class="clients-count-label">Artists &amp; Bands<br>合作藝人與樂團</div>
+        </div>
+        <div class="clients-cloud" id="clients-cloud"></div>
+      </div>
     </div>
   </section>
 
@@ -673,8 +689,14 @@
   // About 自我介紹區塊
   // 資料來源：projects.json → about 欄位
   // ══════════════════════════════════════════════════
-  function renderAbout(d) {
+  // 「合作藝人」的數字直接用合作名單人數，加人不用手動改
+  const PARTNER_FACT_LABEL = '合作藝人';
+
+  function renderAbout(d, partnerCount) {
     const a = d.about;
+    const facts = a.facts.map(f =>
+      f.label_zh === PARTNER_FACT_LABEL && partnerCount > 0 ? { ...f, num: `${partnerCount}+` } : f
+    );
     // 最後一段文字加粗體
     const paras = a.paragraphs.map((p, i) =>
       i === a.paragraphs.length - 1 ? `<p><strong>${p}</strong></p>` : `<p>${p}</p>`
@@ -687,7 +709,7 @@
         ${paras}
       </div>
       <div class="about-facts reveal">
-        ${a.facts.map(f => `
+        ${facts.map(f => `
           <div class="about-fact">
             <div class="about-fact-num">${f.num}</div>
             <div class="about-fact-label">${f.label_zh} · ${f.label_en}</div>
@@ -791,17 +813,41 @@
   }
 
   // ══════════════════════════════════════════════════
-  // 合作夥伴（跑馬燈帶狀）
+  // 合作夥伴（左邊總人數＋右邊多排交錯跑馬燈）
   // 資料來源：data/partners.json
-  // 複製一份讓捲動無縫接續
-  // 跑馬燈速度：CSS 的 marquee-scroll 動畫時間（目前 48s）
+  // 每排複製一份讓捲動無縫接續；排數與速度見下方常數
   // ══════════════════════════════════════════════════
+  const CLIENT_ROW_COUNT = 4;          // 跑馬燈排數
+  const CLIENT_ROW_BASE_SECONDS = 50;  // 第一排跑一輪的秒數
+  const CLIENT_ROW_STEP_SECONDS = 9;   // 每往下一排多幾秒，讓速度錯開
+  const CLIENT_ROW_PHASE = 0.37;       // 每排起始進度錯開的比例，避免剛載入時上下對齊
+
+  // 每排從名單不同位置開始，避免同一個名字上下對齊
+  function rotateList(list, offset) {
+    const start = offset % list.length;
+    return [...list.slice(start), ...list.slice(0, start)];
+  }
+
   function renderClients(clients) {
-    const items = [...clients, ...clients]; // 複製兩份，到一半剛好回到起點（視覺無縫）
-    document.getElementById('clients-cloud').innerHTML =
-      `<div class="marquee-track">${items.map(c =>
-        `<span class="client-pill">${c.name_zh} ${c.name_en}</span>`
-      ).join('')}</div>`;
+    const cloud = document.getElementById('clients-cloud');
+    const count = document.getElementById('clients-count');
+    if (!Array.isArray(clients) || clients.length === 0) {
+      cloud.innerHTML = '';
+      count.textContent = '';
+      return;
+    }
+    count.textContent = `${clients.length}+`;
+    const step = Math.ceil(clients.length / CLIENT_ROW_COUNT);
+    cloud.innerHTML = Array.from({ length: CLIENT_ROW_COUNT }, (_, row) => {
+      const rowList = rotateList(clients, row * step);
+      const pills = [...rowList, ...rowList] // 複製兩份，到一半剛好回到起點（視覺無縫）
+        .map(c => `<span class="client-pill">${c.name_zh} ${c.name_en}</span>`)
+        .join('');
+      const duration = CLIENT_ROW_BASE_SECONDS + row * CLIENT_ROW_STEP_SECONDS;
+      const reverse = row % 2 === 1 ? ' is-reverse' : '';
+      const delay = -(duration * ((row * CLIENT_ROW_PHASE) % 1)).toFixed(1);
+      return `<div class="marquee-track${reverse}" style="--marquee-duration:${duration}s; animation-delay:${delay}s">${pills}</div>`;
+    }).join('');
   }
 
   // ══════════════════════════════════════════════════
@@ -1028,7 +1074,7 @@
 
       // 依序渲染各區塊
       renderHero(data);
-      renderAbout(data);
+      renderAbout(data, Array.isArray(partners) ? partners.length : 0);
       renderWorks(visibleWorks);
       CRAFT = craft || [];
       renderCraft();
