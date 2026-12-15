@@ -60,6 +60,21 @@
     "featured": false
   },
   {
+    "id": "2026-01-jeeplee-rehearsal-room",
+    "title": "橘譜立 JeepLee 彩排室",
+    "category": "Music",
+    "cover_image": "images/202601_jeeplee-rehearsal-room.jpg",
+    "year": "2026 / 01 – 06",
+    "summary": "Studio Build · System Design · Operations",
+    "content": "Studio Build & Operations\nSpace Planning\nDante IEM System Design｜Digiface Dante・Midas DP48・Sennheiser G4\nBackline Setup｜Marshall JCM2000・Fender Twin Reverb・Ampeg・Tama Starclassic\nRehearsal & Multitrack Recording\nWebsite & Online Booking System\nPricing・Booking・Daily Operations\n\nRehearsal\nSTUTS & Julia Wu “With U” Special Live in Taipei\n核果人 NUTS／幾何碼 How Many Hippos／Sinking Wave 沉淪世代",
+    "link": "",
+    "sort_order": 8,
+    "visible": true,
+    "role": "Studio Build · System Design · Operations",
+    "badge": "Sound Engineering",
+    "featured": false
+  },
+  {
     "id": "202511_alpaca",
     "title": "羊駝小姐 Malpaca",
     "category": "Music",
