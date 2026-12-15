@@ -60,6 +60,21 @@
     "featured": false
   },
   {
+    "id": "2026-06-blowlive-dante-multitrack-recording",
+    "title": "北流 Dante 多軌 Live 錄音",
+    "category": "Music",
+    "cover_image": "images/202606_blowlive-dante-multitrack-recording.jpg",
+    "year": "2026 / 06",
+    "summary": "Live Recording Engineering",
+    "content": "Dante Multitrack Live Recording System\nSetup & Operation @北流",
+    "link": "",
+    "sort_order": 7,
+    "visible": true,
+    "role": "Live Recording Engineering",
+    "badge": "Sound Engineering",
+    "featured": false
+  },
+  {
     "id": "2026-01-jeeplee-rehearsal-room",
     "title": "橘譜立 JeepLee 彩排室",
     "category": "Music",
