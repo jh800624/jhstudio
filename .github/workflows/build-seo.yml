@@ -1,0 +1,50 @@
+# Pages CMS 修改 JSON 後，自動重建給 AI／搜尋引擎讀的靜態內容（scripts/build_seo.py）。
+name: Build SEO static content
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "projects.json"
+      - "data/**"
+      - "index.html"
+      - "scripts/build_seo.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: build-seo
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate static content
+        run: python3 scripts/build_seo.py
+
+      - name: Commit if changed
+        id: commit
+        run: |
+          git add -A index.html works sitemap.xml llms.txt
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: rebuild static SEO content"
+          git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # Pushes made with GITHUB_TOKEN do not trigger the Pages build, so request one.
+      - name: Request Pages rebuild
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"
